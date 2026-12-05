@@ -21,11 +21,10 @@ TalentGrid is an internal staffing business-development intelligence and account
 ## Locked development order
 
 0. Reliability and data foundation.
-1. Company-centric Opportunity Radar.
-2. Opportunity Intelligence.
-3. Prospecting CRM.
-4. Decision-maker research and Prospect Brief.
-5. Feedback and commercial intelligence calibration.
+1. **Merged: Opportunity Radar & Intelligence** including grounded web research, company-level evidence, explainable scoring and public professional people suggestions.
+2. Prospecting CRM.
+3. Decision-maker research and Prospect Brief.
+4. Feedback and commercial intelligence calibration.
 
 See [Product Blueprint](docs/PRODUCT_BLUEPRINT.md) and [Roadmap](docs/ROADMAP.md).
 
@@ -33,6 +32,7 @@ See [Product Blueprint](docs/PRODUCT_BLUEPRINT.md) and [Roadmap](docs/ROADMAP.md
 
 - Static browser application: `index.html`.
 - Vercel serverless job-fetch endpoint: `api/jobs.js`.
+- Gemini-grounded opportunity and professional people research endpoint: `api/research.js` (`GEMINI_API_KEY` configured server-side only).
 - Disabled legacy vault endpoint: `api/vault.js` (returns HTTP 410).
 - Vercel configuration: `vercel.json`.
 - Package configuration: `package.json`.
@@ -52,7 +52,7 @@ The repository's current implementation is a prototype/early operational dashboa
 | Workday | Public Workday career-page URL; tenant/site inferred |
 | Custom JSON | Public HTTPS endpoint returning jobs array or supported wrapper |
 
-The server endpoint also has optional server-side integrations for JobVetta and Job Opportunities API, configured through environment variables. See [API Reference](docs/API_REFERENCE.md).
+The server endpoint also has optional server-side integrations for JobVetta and Job Opportunities API, configured through environment variables. See [API Reference](docs/API_REFERENCE.md). The research agent uses Gemini Google Search grounding; results are evidence-linked research leads, not verified staffing demand or confirmed decision-makers.
 
 ## Deployment
 
@@ -91,6 +91,7 @@ npx vercel dev
 - No provisioned database, authentication system, scheduled refresh, email automation or team collaboration exists in this repository's current architecture.
 - The fetch endpoint accepts board configuration in a POST body; the custom adapter can request public HTTPS URLs. Public deployment for untrusted users requires additional authentication, rate limiting, outbound allowlisting and abuse controls.
 - Public hiring activity is not proof of a staffing-vendor requirement.
+- Gemini research requires `GEMINI_API_KEY` in Vercel Environment Variables. The feature reports a configuration message until the key is present.
 - The system must retain evidence/source attribution and avoid unsupported claims about employers or contacts.
 - Automated LinkedIn scraping, mass outreach and autonomous agent actions are outside the locked scope.
 
