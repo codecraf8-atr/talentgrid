@@ -1,7 +1,7 @@
 const MAX_JOBS=15, TIMEOUT=45000;
 function clean(v,max=500){return String(v??'').replace(/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/g,' ').trim().slice(0,max)}
 function trimOrigin(value){let s=String(value||'');while(s.endsWith('/'))s=s.slice(0,-1);return s}
-function originAllowed(req){const allowed=trimOrigin(process.env.ALLOWED_ORIGIN||'https://talentgrid-five.vercel.app');const origin=trimOrigin(req.headers?.origin||'');return !origin||origin===allowed}
+function originAllowed(req){const configured=trimOrigin(process.env.ALLOWED_ORIGIN||'https://talentgrid-five.vercel.app');const origin=trimOrigin(req.headers?.origin||'');if(!origin)return true;if(origin===configured)return true;try{const u=new URL(origin),host=u.hostname.toLowerCase();return u.protocol==='https:'&&u.origin===origin&&(host==='talentgrid-at-s-prototypes.vercel.app'||(host.startsWith('talentgrid-')&&host.endsWith('-at-s-prototypes.vercel.app')))}catch{return false}}
 function parseJson(text){const raw=String(text||'').trim();try{return JSON.parse(raw)}catch{const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a>=0&&b>a)return JSON.parse(raw.slice(a,b+1));throw new Error('Research model returned an unreadable response')}}
 const SCORE_FACTORS=[
  {key:'hiring',label:'Current relevant technical hiring',max:30},
