@@ -11,6 +11,7 @@ const SCORE_FACTORS=[
  {key:'personalisation',label:'Specific verifiable personalisation angle',max:5}
 ];
 function points(value,max){return Math.max(0,Math.min(max,Number(value)||0))}
+function isHttpsUrl(value){try{return new URL(String(value||'')).protocol==='https:'}catch{return false}}
 module.exports=async function handler(req,res){
  res.setHeader('Cache-Control','no-store, private, max-age=0');
  if(!originAllowed(req))return res.status(403).json({error:'Origin not allowed'});
