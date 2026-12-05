@@ -1,53 +1,53 @@
-# TalentGrid API Reference (Current Repository)
+# TalentGrid API Reference
 
-## `POST /api/jobs`
+## POST /api/jobs
 Primary serverless job-fetch endpoint.
 
 ### Request
-JSON object:
-- `boards`: array of board configurations (bounded by endpoint to 30).
-- `query`: optional search query for provider API integrations.
-- `region`: optional provider-region filter.
-
-Board providers accepted by current implementation: `greenhouse`, `lever`, `ashby`, `smartrecruiters`, `recruitee`, `custom`, `workday`.
-
-Board configuration fields vary by adapter but include provider, identifier/key, company/name, board id, country, and custom endpoint where relevant.
+- `boards`: array of board configurations, bounded to 30.
+- `query`: optional provider search query.
+- `region`: optional provider region.
 
 ### Response
-JSON response includes:
 - `jobs`: normalized and URL-deduplicated jobs.
 - `results`: per-board status and counts.
-- `providerDiagnostics`: diagnostics for configured external providers.
-- `fetchedAt`: timestamp.
-- `total`: job count.
+- `providerDiagnostics`: configured provider diagnostics.
+- `fetchedAt`, `total`.
 
-Per-board failures are returned as diagnostics rather than necessarily failing the entire request. A fatal handler error returns HTTP 500.
+Supported ATS adapters: Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee and Workday. Arbitrary custom URL connectors remain disabled until SSRF-safe egress is implemented.
 
-### Adapter notes
-- Greenhouse: public boards API.
-- Lever: public postings API.
-- Ashby: public posting API.
-- SmartRecruiters: public company postings; current implementation requests a bounded first page.
-- Recruitee: public offers endpoint.
-- Workday: accepts a public career-page URL and uses inferred tenant/site; pagination is bounded.
-- Custom: public HTTPS JSON endpoint. Supported payloads include an array or supported jobs/results/data wrappers.
+## POST /api/research
+Gemini-grounded company opportunity and professional people research.
 
-### Provider integrations and environment variables
-- `JOBVETTA_API_KEY`
-- `JOA_API_KEY` or `JOBOPPORTUNITIES_API_KEY`
+### Server-side configuration
+- `GEMINI_API_KEY` (required; Vercel server-side environment variable, never expose to browser)
+- `GEMINI_MODEL` (optional; defaults to `gemini-2.5-flash`)
+- `ALLOWED_ORIGIN` (optional; defaults to production TalentGrid origin)
 
-These keys are read server-side. Provider integration behavior and payload shape are implementation-specific; verify against current provider docs before changing.
+### Request
+```json
+{
+  "company": "Company name",
+  "jobs": [
+    { "title": "Senior Data Engineer", "location": "India", "postedAt": "2026-12-01", "url": "https://..." }
+  ]
+}
+```
+Jobs are bounded to 15 and fields are length-limited.
 
-### Limits in current code
-- Maximum 30 board configurations per request.
-- Maximum 500 normalized rows per board (provider may return fewer).
-- Request timeout is bounded.
-- Custom connector requires HTTPS and basic private/local host rejection; this is not a substitute for a robust outbound allowlist/SSRF defence.
-- CORS currently permits `*` unless `ALLOWED_ORIGIN` is set.
-- No authentication or rate limiting is implemented in this endpoint.
+### Response
+- `opportunitySummary`
+- `staffingDemandEvidence[]`: source title/URL, date, evidence type (verified/inferred), signal and detail.
+- `potentialRoles[]`
+- `potentialPeople[]`: name, designation, company association, opportunity relevance, reason, public source URL and confidence.
+- `score`, `scoreBreakdown[]`, `riskFlags[]`, `recommendedNextStep`
+- `groundingSources[]`, `researchAsOf`, `fetchedAt`
 
-## `/api/vault`
-Legacy endpoint is disabled and returns HTTP 410. Do not use it for secrets.
+The endpoint uses Gemini Google Search grounding and server-side API credentials. It validates and bounds returned fields but model output is not independently verified by TalentGrid. The UI must treat results as research leads requiring human review. People without a public HTTPS evidence URL are discarded. No private contact details are requested or returned.
 
-## Future API surface (design-only; not implemented)
-Potential services for companies/accounts, signals, scoring, CRM activities/tasks, briefs and outcomes must be designed with authentication, authorization, validation, auditability and persistence before implementation.
+## Security and limits
+- `/api/research` is unauthenticated at this development stage. CORS/origin checks are not authentication.
+- Do not expose the prototype as a public multi-user service or submit sensitive data.
+- No durable rate limiting is implemented on the current Vercel plan.
+- Do not use this endpoint for mass scraping or automated outreach.
+- `/api/vault` is legacy-disabled and returns HTTP 410.
