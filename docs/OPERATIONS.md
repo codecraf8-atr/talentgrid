@@ -1,44 +1,41 @@
 # TalentGrid Operations and Security
 
 ## Current operational model
-The current application is a single-operator browser workspace. Boards and job/saved-job data use browser-local storage, so the data is not shared across devices and is not protected by a server-side backup. Export and manual backup procedures are important.
+TalentGrid remains a single-operator browser workspace. Boards, jobs, saved jobs, exclusions and cached research are stored in browser-local storage. They are not shared across devices and are not protected by server-side backup. Export/manual backup remains important.
 
 ## Current security posture
-The current deployment must be treated as a restricted prototype/single-operator workspace, not a public multi-user service.
+- `POST /api/jobs` and `POST /api/research` are unauthenticated. Treat the deployment as a restricted prototype.
+- Browser-origin checks are not authentication and do not stop direct HTTP clients.
+- `GEMINI_API_KEY` is provisioned as an empty Sensitive Vercel environment-variable slot across environments. Add the real value only after the research route is protected by authentication/authorization and durable rate limiting. Never add it to `index.html`, local storage, Git, or client-visible configuration.
+- Gemini research uses Google Search grounding. It is a bounded research agent, not a permission to crawl arbitrary websites.
+- Custom JSON URL connectors remain disabled pending DNS/IP/redirect-safe egress.
+- Vercel Firewall is enabled but managed rules are log-only on the current plan; durable IP-keyed rate limiting and OWASP enforcement were unavailable on the current plan.
+- Security headers: nosniff, strict-origin-when-cross-origin, frame denial and restricted camera/microphone/geolocation permissions.
+- Browser-local data may be lost if site data or the browser profile is cleared.
 
-- The `POST /api/jobs` endpoint is unauthenticated.
-- The API now allows browser requests only from `ALLOWED_ORIGIN`, defaulting to `https://talentgrid-five.vercel.app`; foreign browser origins are rejected. This is not authentication and does not stop direct HTTP clients.
-- No application-level authentication, authorization or durable rate limiting is implemented.
-- Custom JSON URL connectors are temporarily disabled because the previous URL validation was not SSRF-safe. Re-enable only after DNS/IP validation, redirect restrictions and safe outbound networking are implemented and tested.
-- Vercel Firewall is enabled. Current active generic/RCE/SQLi/XSS managed rules are in `log` mode; enforcement could not be enabled because Vercel requires the OWASP Core Ruleset, which is unavailable on this plan. IP-keyed rate limiting was also rejected with HTTP 402 because that rate-limit key is unavailable on this plan.
-- The legacy token vault endpoint is disabled (HTTP 410).
-- Browser-local data can be lost when site data is cleared or the browser profile is lost.
-- Security headers currently configured in `vercel.json`: nosniff, strict-origin-when-cross-origin referrer policy, frame denial and restricted camera/microphone/geolocation permissions.
+## Research and people-data safeguards
+- Keep source URLs and retrieval timestamps with every signal/person suggestion.
+- Mark observed facts separately from inferred interpretations.
+- Public job listings are not proof of an external staffing-vendor requirement.
+- Only suggest professional contacts with public source evidence. Names/designations/relevance are leads for human verification, not verified buyers.
+- Do not collect private personal emails, phone numbers or sensitive personal data.
+- Do not scrape LinkedIn or other logged-in/restricted services, bypass controls, or ignore site terms/robots directives.
+- Do not automate outreach. Human review is required.
 
-## Production access warning
-Do not expose this deployment as an unrestricted public service or treat the endpoint as protected. CORS is not authentication, and an origin check alone cannot prevent direct HTTP clients from calling an endpoint. Do not put provider API keys in browser code or local storage.
-
-## Required work before broader release
-1. Add real authentication and authorization.
-2. Enforce an explicit origin policy and remove wildcard CORS.
-3. Add durable edge/API rate limiting and abuse monitoring.
-4. Restrict custom outbound requests using a strict allowlist and DNS/IP/redirect-safe egress controls.
-5. Configure and verify Vercel Firewall protections.
-6. Add security regression tests and rerun production browser/API QA.
-7. Decide and implement a backed-up persistence/recovery model before multi-user use.
-
-## Data and sourcing principles
-- Preserve original source links and retrieval context.
-- Public postings are signals, not confirmation of a staffing-vendor requirement.
-- Avoid unsupported claims about hiring difficulty or company intent.
-- Contact data must be appropriately sourced and minimally retained.
-- LinkedIn scraping and automated mass outreach are not part of the locked plan.
-- Respect platform terms, privacy laws and applicable retention requirements.
+## Required before broader/public release
+1. Implement real authentication and authorization. The login UI remains deferred until the product is complete, per product decision.
+2. Add durable edge/API rate limiting and abuse monitoring.
+3. Restrict outbound research fetches and add SSRF-safe egress controls if direct URL crawling is introduced.
+4. Configure and verify blocking WAF protections.
+5. Add security regression tests and focused production verification after security changes.
+6. Introduce server-side persistence, backups and recovery before shared/multi-user CRM use.
+7. Review privacy, data retention, provider terms and legal basis for professional contact research.
 
 ## Operator checklist
-- Review provider errors and source changes.
-- Export/backup browser-local data periodically.
+- Keep `GEMINI_API_KEY` unset on public Production until authentication/authorization or an equivalent server-side access gate and durable abuse controls are active. The research endpoint is currently unauthenticated; adding the key now could expose your paid API quota to direct callers.
+- The `GEMINI_API_KEY` variable name is already created in Vercel but its value is intentionally blank. Do not populate it until the endpoint has an access gate and abuse controls; the research route currently accepts direct requests and CORS is not authentication. Never paste the key into chat or commit it.
+- Optionally set `GEMINI_MODEL`; default is `gemini-2.5-flash`.
+- Redeploy after environment changes.
+- Review research source URLs before prospecting; remove inaccurate or stale suggestions.
+- Review provider errors and source changes; export/backup local data periodically.
 - Keep credentials server-side and rotate if exposed.
-- Review Vercel access protection and domains.
-- QA before production changes.
-- Record release and rollback information.

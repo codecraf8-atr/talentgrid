@@ -183,6 +183,14 @@ test('API CORS allows only the configured TalentGrid origin', async () => {
     assert.equal(allowed.statusCode, 204);
     assert.equal(allowed.headers['Access-Control-Allow-Origin'], 'https://talentgrid-five.vercel.app');
 
+    const preview = makeRes();
+    await handler(
+      { method: 'OPTIONS', headers: { origin: 'https://talentgrid-git-phase1-opportunity-intelligence-at-s-prototypes.vercel.app' } },
+      preview,
+    );
+    assert.equal(preview.statusCode, 204);
+    assert.equal(preview.headers['Access-Control-Allow-Origin'], 'https://talentgrid-git-phase1-opportunity-intelligence-at-s-prototypes.vercel.app');
+
     const denied = makeRes();
     await handler({ method: 'OPTIONS', headers: { origin: 'https://attacker.example' } }, denied);
     assert.equal(denied.statusCode, 403);
@@ -190,6 +198,33 @@ test('API CORS allows only the configured TalentGrid origin', async () => {
   } finally {
     if (previous === undefined) delete process.env.ALLOWED_ORIGIN;
     else process.env.ALLOWED_ORIGIN = previous;
+  }
+});
+
+test('Workday pagination is capped at 40 postings to protect serverless execution time', async () => {
+  const restoreEnv = withoutProviderKeys();
+  const originalFetch = global.fetch;
+  let requests = 0;
+  try {
+    global.fetch = async (_url, options) => {
+      requests += 1;
+      const offset = JSON.parse(options.body).offset;
+      return makeResponse({
+        jobPostings: Array.from({ length: 20 }, (_, index) => ({
+          id: 'w-' + offset + '-' + index,
+          title: 'Workday Role ' + index,
+          externalPath: '/job/' + offset + '/' + index,
+        })),
+      });
+    };
+    const result = await invoke({
+      boards: [{ id: 'workday', provider: 'workday', key: 'https://acme.wd5.myworkdayjobs.com/en-US/careers', company: 'Workday Co' }],
+    });
+    assert.equal(requests, 2);
+    assert.equal(result.body.results[0].count, 40);
+  } finally {
+    global.fetch = originalFetch;
+    restoreEnv();
   }
 });
 
