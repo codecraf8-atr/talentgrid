@@ -39,7 +39,7 @@ Use source URLs from actual grounding/search results. No unsupported claims. Kee
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),TIMEOUT);
  try{
   const model=clean(process.env.GEMINI_MODEL||'gemini-2.5-flash',80);
-  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2,maxOutputTokens:7000}}),signal:controller.signal});
+  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2,maxOutputTokens:7000}}),signal:controller.signal});
   const raw=await response.text();let payload;try{payload=JSON.parse(raw)}catch{throw new Error('Gemini returned an invalid response (HTTP '+response.status+')')}
   if(!response.ok)throw new Error(clean(payload.error?.message||'Gemini research request failed (HTTP '+response.status+')',240));
   const candidate=payload.candidates?.[0];const text=(candidate?.content?.parts||[]).map(p=>p.text||'').join('\n');if(!text)throw new Error('Gemini returned no research content');
