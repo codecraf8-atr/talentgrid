@@ -32,7 +32,8 @@ TalentGrid remains a single-operator browser workspace. Boards, jobs, saved jobs
 7. Review privacy, data retention, provider terms and legal basis for professional contact research.
 
 ## Operator checklist
-- Add `GEMINI_API_KEY` to Vercel Project Settings → Environment Variables for Preview/Production as appropriate, marked Sensitive.
+- Keep `GEMINI_API_KEY` unset on public Production until authentication/authorization or an equivalent server-side access gate and durable abuse controls are active. The research endpoint is currently unauthenticated; adding the key now could expose your paid API quota to direct callers.
+- For isolated Preview evaluation only, configure `GEMINI_API_KEY` as a Sensitive Preview environment variable after confirming the preview is access-protected. Never paste the key into chat or commit it.
 - Optionally set `GEMINI_MODEL`; default is `gemini-2.5-flash`.
 - Redeploy after environment changes.
 - Review research source URLs before prospecting; remove inaccurate or stale suggestions.
