@@ -201,6 +201,33 @@ test('API CORS allows only the configured TalentGrid origin', async () => {
   }
 });
 
+test('Workday pagination is capped at 40 postings to protect serverless execution time', async () => {
+  const restoreEnv = withoutProviderKeys();
+  const originalFetch = global.fetch;
+  let requests = 0;
+  try {
+    global.fetch = async (_url, options) => {
+      requests += 1;
+      const offset = JSON.parse(options.body).offset;
+      return makeResponse({
+        jobPostings: Array.from({ length: 20 }, (_, index) => ({
+          id: 'w-' + offset + '-' + index,
+          title: 'Workday Role ' + index,
+          externalPath: '/job/' + offset + '/' + index,
+        })),
+      });
+    };
+    const result = await invoke({
+      boards: [{ id: 'workday', provider: 'workday', key: 'https://acme.wd5.myworkdayjobs.com/en-US/careers', company: 'Workday Co' }],
+    });
+    assert.equal(requests, 2);
+    assert.equal(result.body.results[0].count, 40);
+  } finally {
+    global.fetch = originalFetch;
+    restoreEnv();
+  }
+});
+
 test('Workday pagination follows a full page and stops on the short final page', async () => {
   const restoreEnv = withoutProviderKeys();
   const originalFetch = global.fetch;
