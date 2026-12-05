@@ -10,7 +10,7 @@ The current deployment must be treated as a restricted prototype/single-operator
 - The API now allows browser requests only from `ALLOWED_ORIGIN`, defaulting to `https://talentgrid-five.vercel.app`; foreign browser origins are rejected. This is not authentication and does not stop direct HTTP clients.
 - No application-level authentication, authorization or durable rate limiting is implemented.
 - Custom JSON URL connectors are temporarily disabled because the previous URL validation was not SSRF-safe. Re-enable only after DNS/IP validation, redirect restrictions and safe outbound networking are implemented and tested.
-- Vercel currently reports no custom firewall configuration; only the platform default applies. An attempt to configure IP-keyed rate limiting was rejected by Vercel with HTTP 402 because this rate-limit key is unavailable on the current plan.
+- Vercel Firewall is enabled. Current active generic/RCE/SQLi/XSS managed rules are in `log` mode; enforcement could not be enabled because Vercel requires the OWASP Core Ruleset, which is unavailable on this plan. IP-keyed rate limiting was also rejected with HTTP 402 because that rate-limit key is unavailable on this plan.
 - The legacy token vault endpoint is disabled (HTTP 410).
 - Browser-local data can be lost when site data is cleared or the browser profile is lost.
 - Security headers currently configured in `vercel.json`: nosniff, strict-origin-when-cross-origin referrer policy, frame denial and restricted camera/microphone/geolocation permissions.
