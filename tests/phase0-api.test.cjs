@@ -183,6 +183,14 @@ test('API CORS allows only the configured TalentGrid origin', async () => {
     assert.equal(allowed.statusCode, 204);
     assert.equal(allowed.headers['Access-Control-Allow-Origin'], 'https://talentgrid-five.vercel.app');
 
+    const preview = makeRes();
+    await handler(
+      { method: 'OPTIONS', headers: { origin: 'https://talentgrid-git-phase1-opportunity-intelligence-at-s-prototypes.vercel.app' } },
+      preview,
+    );
+    assert.equal(preview.statusCode, 204);
+    assert.equal(preview.headers['Access-Control-Allow-Origin'], 'https://talentgrid-git-phase1-opportunity-intelligence-at-s-prototypes.vercel.app');
+
     const denied = makeRes();
     await handler({ method: 'OPTIONS', headers: { origin: 'https://attacker.example' } }, denied);
     assert.equal(denied.statusCode, 403);
