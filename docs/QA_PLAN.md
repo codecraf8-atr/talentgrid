@@ -33,7 +33,7 @@ A release cannot pass Phase 0 while any of these are unresolved:
 - Explicit authorization policy.
 - Exact-origin CORS policy; wildcard CORS is not accepted for a private workspace.
 - Durable edge/API rate limiting and abuse controls.
-- SSRF-safe outbound fetch policy for custom connectors (including DNS resolution, IPv4/IPv6 private/reserved ranges and redirects).
+- SSRF-safe outbound fetch policy for custom connectors (including DNS resolution, IPv4/IPv6 private/reserved ranges and redirects), or keep the arbitrary custom URL connector disabled.
 - Security headers and a reviewed WAF/firewall configuration.
 - No secret leakage in client assets, API responses or logs.
 - Security regression tests for the controls above.
