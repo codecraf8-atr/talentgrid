@@ -1,14 +1,14 @@
 # Phase 0 Audit and Security Gate
 
 **Assessment date:** 2026-12-05  
-**Reviewed production commit:** `64903ac83b220c90717ea9fba197d10abd6cb878`  
+**Reviewed source commits:** `167e989ee5e5e100a997d16ccd0df0792f74039b`, `3b42dc3d2a249efd754bd31f6b938fad37ab0bf8`, `2b60b5e50a2606aee66c486e4196ce4e4f4eb69a`  
 **Production alias:** https://talentgrid-five.vercel.app  
 **Deployment:** `dpl_BA7NhLS5Q4SYh5WBQEEw8R5vmMPj` — READY  
 **Disposition:** **NO-GO for Phase 0 sign-off. Phase 1 remains locked.**
 
 ## Executive result
 
-Core workflow regression coverage is substantially complete and was previously run against both the local build and the production alias. The production deployment is READY. The security review of the actual checked-in API code, however, found release-blocking gaps: unauthenticated API access, wildcard CORS by default, no rate limiting, and an incomplete custom-URL SSRF defence. The Vercel project currently has no custom firewall configuration. These are not documentation-only concerns.
+Core workflow regression coverage is substantially complete and was previously run against both the local build and the production alias. The production deployment is READY. The security review of the actual checked-in API code, however, found release-blocking gaps: no authentication (intentionally deferred until launch), no durable rate limiting, and an incomplete custom-URL SSRF defence. The API-origin policy has since been tightened and arbitrary custom URL fetching has been disabled. The Vercel project currently has no custom firewall configuration. These are not documentation-only concerns.
 
 This report intentionally does not call the product secure or declare Phase 0 closed. A production deployment being READY proves deployment health, not security acceptance.
 
@@ -53,9 +53,9 @@ The above results are historical evidence from the latest recorded QA cycle, not
 | Authorization | No user/tenant identity or authorization model exists. | **Fail** |
 | CORS | Handler defaults `Access-Control-Allow-Origin` to `*`; `ALLOWED_ORIGIN` is optional. | **Fail** |
 | Rate limiting / abuse control | No application-level request or per-IP quota enforcement exists. | **Fail** |
-| Custom endpoint SSRF | Basic URL/host filtering exists, but DNS resolution is not pinned/validated and redirects are not disabled. This is not a complete SSRF defence; DNS rebinding and redirect-based bypasses remain concerns. | **Fail** |
+| Custom endpoint SSRF | Custom URL connector is now disabled pending safe DNS/IP/redirect validation. | **Fail** |
 | Network egress policy | Custom adapter can fetch caller-supplied public HTTPS URLs without a strict domain allowlist. | **Fail** |
-| WAF configuration | Vercel reports `configured: false`; default firewall only. | **Gap** |
+| WAF configuration | Vercel reports `configured: false`; default firewall only. IP-keyed rate-limit rule attempt was rejected with HTTP 402 because the key is unavailable on the current plan. | **Gap** |
 | Persistence / recovery | Boards and job data are browser-local; no server-side backup or recovery. | **Known limitation** |
 
 ### Controls present
@@ -68,19 +68,21 @@ The above results are historical evidence from the latest recorded QA cycle, not
 - Provider credentials are read from server-side environment variables rather than the browser response.
 - Custom URL validation rejects a number of obvious local/private host patterns, but the current check is insufficient to claim SSRF protection.
 
-## Required remediation before sign-off
+## Remaining critical work before development-readiness sign-off
 
-1. Implement a real authentication boundary for the application and API. Do not treat CORS or an obscured URL as authentication.
-2. Add authorization for the single-operator deployment and ensure no client can access another user's data if multi-user functionality is introduced.
-3. Replace wildcard CORS with an explicit production-origin policy and reject untrusted browser origins. Document local-development origins separately.
-4. Add durable rate limiting and request quotas at the edge/API boundary. In-memory serverless counters are not sufficient.
-5. Disable arbitrary custom URLs by default or replace them with a strict hostname allowlist and an egress implementation that validates resolved IPv4/IPv6 addresses, blocks private/link-local/reserved destinations, pins validated addresses for the connection, and rejects redirects (or validates every redirect hop).
-6. Configure and verify appropriate Vercel Firewall/managed protections without breaking the application.
-7. Add security regression tests for unauthenticated access, origin policy, request limits, URL parsing edge cases, IPv4/IPv6 private ranges, redirect attempts and DNS rebinding assumptions.
-8. Re-run API and browser regression tests against the resulting production deployment; record exact commit and results.
-9. Reconcile provider quota status and document the operational fallback.
-10. Keep browser-local persistence explicitly classified as single-browser storage until a backed-up server-side store exists.
+1. Add durable rate limiting and abuse monitoring through a plan-supported edge/API service. The Vercel IP-keyed rate-limit configuration was attempted and rejected with HTTP 402 on the current plan; no rate limit is active.
+2. Choose a supported firewall/managed-protection configuration and verify it without breaking normal requests.
+3. Keep custom URL connectors disabled until a strict hostname allowlist or secure egress layer validates DNS A/AAAA answers, blocks private/link-local/reserved IPv4/IPv6 ranges, pins validated destinations and rejects/revalidates redirects.
+4. Confirm API secrets remain server-side and review environment-variable exposure findings; do not print or export secret values.
+5. Run the focused API security tests added for origin policy and disabled custom connector, then verify the deployed production commit and smoke-test the API.
+6. Record exact commit/deployment evidence and update the final sign-off.
+
+## Deliberately deferred until public production launch
+
+- Login/registration UI, authentication, sessions and authorization are intentionally not being implemented during development, per the product owner's release sequencing decision.
+- This deferral does not make the current unauthenticated API private. Until launch auth exists, treat the endpoint as publicly callable and do not place sensitive data behind it.
+- Multi-user server-side persistence, backup and recovery remain a separate launch/scale decision; current browser-local data remains single-browser storage.
 
 ## Formal Phase 0 sign-off
 
-**Not approved.** Functional QA is green in the recorded test run, but the security acceptance criteria are not met. Phase 0 stays open and Phase 1 must not begin. Sign-off can be reconsidered only after the release blockers above are remediated and tested on the exact production commit.
+**Not approved yet.** The recorded functional QA remains accepted and is not being repeated absent a critical regression. The immediate remaining development blockers are durable abuse control, firewall decision/verification, and focused security-test/deployment verification. Authentication is a public-launch gate, not a development login-screen task. Phase 1 remains locked until development-readiness sign-off.
