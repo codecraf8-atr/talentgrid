@@ -6,7 +6,7 @@ TalentGrid remains a single-operator browser workspace. Boards, jobs, saved jobs
 ## Current security posture
 - `POST /api/jobs` and `POST /api/research` are unauthenticated. Treat the deployment as a restricted prototype.
 - Browser-origin checks are not authentication and do not stop direct HTTP clients.
-- `GEMINI_API_KEY` must be configured only as a sensitive server-side Vercel environment variable. Never add it to `index.html`, local storage, Git, or client-visible configuration.
+- `GEMINI_API_KEY` is provisioned as an empty Sensitive Vercel environment-variable slot across environments. Add the real value only after the research route is protected by authentication/authorization and durable rate limiting. Never add it to `index.html`, local storage, Git, or client-visible configuration.
 - Gemini research uses Google Search grounding. It is a bounded research agent, not a permission to crawl arbitrary websites.
 - Custom JSON URL connectors remain disabled pending DNS/IP/redirect-safe egress.
 - Vercel Firewall is enabled but managed rules are log-only on the current plan; durable IP-keyed rate limiting and OWASP enforcement were unavailable on the current plan.
@@ -33,7 +33,7 @@ TalentGrid remains a single-operator browser workspace. Boards, jobs, saved jobs
 
 ## Operator checklist
 - Keep `GEMINI_API_KEY` unset on public Production until authentication/authorization or an equivalent server-side access gate and durable abuse controls are active. The research endpoint is currently unauthenticated; adding the key now could expose your paid API quota to direct callers.
-- For isolated Preview evaluation only, configure `GEMINI_API_KEY` as a Sensitive Preview environment variable after confirming the preview is access-protected. Never paste the key into chat or commit it.
+- The `GEMINI_API_KEY` variable name is already created in Vercel but its value is intentionally blank. Do not populate it until the endpoint has an access gate and abuse controls; the research route currently accepts direct requests and CORS is not authentication. Never paste the key into chat or commit it.
 - Optionally set `GEMINI_MODEL`; default is `gemini-2.5-flash`.
 - Redeploy after environment changes.
 - Review research source URLs before prospecting; remove inaccurate or stale suggestions.
