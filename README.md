@@ -32,7 +32,7 @@ See [Product Blueprint](docs/PRODUCT_BLUEPRINT.md) and [Roadmap](docs/ROADMAP.md
 
 - Static browser application: `index.html`.
 - Vercel serverless job-fetch endpoint: `api/jobs.js`.
-- Gemini-grounded opportunity and professional people research endpoint: `api/research.js` (`GEMINI_API_KEY` configured server-side only).
+- Gemini-grounded YouHired staffing prospecting research endpoint: `api/research.js` (`GEMINI_API_KEY` configured server-side only). It follows the documented India startup ICP, evidence labels, 100-point pilot score and human-reviewed outreach policy.
 - Disabled legacy vault endpoint: `api/vault.js` (returns HTTP 410).
 - Vercel configuration: `vercel.json`.
 - Package configuration: `package.json`.
@@ -64,6 +64,7 @@ The application is configured for Vercel. The Vercel project is named `talentgri
 
 ## Documentation
 
+- [YouHired Prospecting Agent](docs/YOUHIRED_PROSPECTING_AGENT.md)
 - [Product Blueprint](docs/PRODUCT_BLUEPRINT.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md)
