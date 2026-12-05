@@ -3,19 +3,33 @@
 ## Current operational model
 The current application is a single-operator browser workspace. Boards and job/saved-job data use browser-local storage, so the data is not shared across devices and is not protected by a server-side backup. Export and manual backup procedures are important.
 
-## Current security posture and known gaps
-- The job endpoint is unauthenticated.
-- CORS is permissive by default unless configured.
-- Custom JSON connector fetches user-supplied public HTTPS endpoints; current basic host filtering is not a comprehensive SSRF defence.
-- No rate limiting or user identity/authorization is implemented.
-- The legacy token vault endpoint is disabled.
-- Browser-local data can be lost when site data is cleared or browser profile is lost.
+## Current security posture
+The current deployment must be treated as a restricted prototype/single-operator workspace, not a public multi-user service.
 
-For public multi-user access, prioritize authentication, authorization, request limits, robust outbound allowlisting, secure storage, logging, privacy review and database backup.
+- The `POST /api/jobs` endpoint is unauthenticated.
+- The API handler defaults CORS to `*` unless `ALLOWED_ORIGIN` is configured.
+- No application-level authentication, authorization or durable rate limiting is implemented.
+- Custom JSON connector fetches caller-supplied public HTTPS URLs. Existing checks reject several obvious private/local host patterns, but do not pin DNS resolution or disable/validate redirects. This is not comprehensive SSRF protection.
+- Vercel currently reports no custom firewall configuration; only the platform default applies.
+- The legacy token vault endpoint is disabled (HTTP 410).
+- Browser-local data can be lost when site data is cleared or the browser profile is lost.
+- Security headers currently configured in `vercel.json`: nosniff, strict-origin-when-cross-origin referrer policy, frame denial and restricted camera/microphone/geolocation permissions.
+
+## Production access warning
+Do not expose this deployment as an unrestricted public service or treat the endpoint as protected. CORS is not authentication, and an origin check alone cannot prevent direct HTTP clients from calling an endpoint. Do not put provider API keys in browser code or local storage.
+
+## Required work before broader release
+1. Add real authentication and authorization.
+2. Enforce an explicit origin policy and remove wildcard CORS.
+3. Add durable edge/API rate limiting and abuse monitoring.
+4. Restrict custom outbound requests using a strict allowlist and DNS/IP/redirect-safe egress controls.
+5. Configure and verify Vercel Firewall protections.
+6. Add security regression tests and rerun production browser/API QA.
+7. Decide and implement a backed-up persistence/recovery model before multi-user use.
 
 ## Data and sourcing principles
 - Preserve original source links and retrieval context.
-- Public postings are signals, not confirmation of vendor requirements.
+- Public postings are signals, not confirmation of a staffing-vendor requirement.
 - Avoid unsupported claims about hiring difficulty or company intent.
 - Contact data must be appropriately sourced and minimally retained.
 - LinkedIn scraping and automated mass outreach are not part of the locked plan.
