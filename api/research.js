@@ -1,7 +1,8 @@
 const MAX_JOBS=15, TIMEOUT=45000;
 function clean(v,max=500){return String(v??'').replace(/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/g,' ').trim().slice(0,max)}
-function originAllowed(req){const allowed=(process.env.ALLOWED_ORIGIN||'https://talentgrid-five.vercel.app').replace(/\\/$/,'');const origin=String(req.headers?.origin||'');return !origin||origin===allowed}
-function parseJson(text){const raw=String(text||'').trim().replace(/^\\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'');try{return JSON.parse(raw)}catch{const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a>=0&&b>a)return JSON.parse(raw.slice(a,b+1));throw new Error('Research model returned an unreadable response')}}
+function trimOrigin(value){let s=String(value||'');while(s.endsWith('/'))s=s.slice(0,-1);return s}
+function originAllowed(req){const allowed=trimOrigin(process.env.ALLOWED_ORIGIN||'https://talentgrid-five.vercel.app');const origin=trimOrigin(req.headers?.origin||'');return !origin||origin===allowed}
+function parseJson(text){let raw=String(text||'').trim();if(raw.startsWith('\\x60\\x60\\x60')){raw=raw.slice(3);if(raw.toLowerCase().startsWith('json'))raw=raw.slice(4);raw=raw.trim()}if(raw.endsWith('\\x60\\x60\\x60'))raw=raw.slice(0,-3).trim();try{return JSON.parse(raw)}catch{const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a>=0&&b>a)return JSON.parse(raw.slice(a,b+1));throw new Error('Research model returned an unreadable response')}}
 const SCORE_FACTORS=[
  {key:'hiring',label:'Current relevant technical hiring',max:30},
  {key:'growth',label:'Recent funding, expansion or product-growth signal',max:20},
