@@ -156,14 +156,41 @@ test('aborted upstream requests are reported as timeouts', async () => {
   }
 });
 
-test('custom adapter rejects private IP destinations', async () => {
+test('custom URL connector is disabled until SSRF-safe egress is implemented', async () => {
   const restoreEnv = withoutProviderKeys();
-  const result = await invoke({
-    boards: [{ id: 'custom', provider: 'custom', endpoint: 'https://127.0.0.1/jobs' }],
-  });
-  restoreEnv();
-  assert.equal(result.body.results[0].status, 'error');
-  assert.match(result.body.results[0].error, /public HTTPS/);
+  const originalFetch = global.fetch;
+  try {
+    global.fetch = async () => { throw new Error('custom URL must not be fetched'); };
+    const result = await invoke({
+      boards: [{ id: 'custom', provider: 'custom', endpoint: 'https://public.example/jobs' }],
+    });
+    assert.equal(result.body.results[0].status, 'error');
+    assert.match(result.body.results[0].error, /temporarily disabled/);
+  } finally {
+    global.fetch = originalFetch;
+    restoreEnv();
+  }
+});
+
+test('API CORS allows only the configured TalentGrid origin', async () => {
+  const previous = process.env.ALLOWED_ORIGIN;
+  delete process.env.ALLOWED_ORIGIN;
+  try {
+    const allowed = await handler(
+      { method: 'OPTIONS', headers: { origin: 'https://talentgrid-five.vercel.app' } },
+      makeRes(),
+    );
+    assert.equal(allowed.statusCode, 204);
+    assert.equal(allowed.headers['Access-Control-Allow-Origin'], 'https://talentgrid-five.vercel.app');
+
+    const denied = makeRes();
+    await handler({ method: 'OPTIONS', headers: { origin: 'https://attacker.example' } }, denied);
+    assert.equal(denied.statusCode, 403);
+    assert.equal(denied.headers['Access-Control-Allow-Origin'], undefined);
+  } finally {
+    if (previous === undefined) delete process.env.ALLOWED_ORIGIN;
+    else process.env.ALLOWED_ORIGIN = previous;
+  }
 });
 
 test('Workday pagination follows a full page and stops on the short final page', async () => {
