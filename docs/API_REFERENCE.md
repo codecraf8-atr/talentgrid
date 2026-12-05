@@ -17,7 +17,7 @@ Primary serverless job-fetch endpoint.
 Supported ATS adapters: Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee and Workday. Arbitrary custom URL connectors remain disabled until SSRF-safe egress is implemented.
 
 ## POST /api/research
-Gemini-grounded company opportunity and professional people research.
+Gemini-grounded YouHired India startup account intelligence and staffing sales-prospecting research.
 
 ### Server-side configuration
 - `GEMINI_API_KEY` (required; Vercel server-side environment variable, never expose to browser)
@@ -36,14 +36,17 @@ Gemini-grounded company opportunity and professional people research.
 Jobs are bounded to 15 and fields are length-limited.
 
 ### Response
+- Company profile: `officialWebsite`, `headquarters`, `indiaLocations`, `sector`, `productSummary`, `foundedYear`, `incorporationDate`, `vintageBasis`, `backing`, `employeeEstimate`.
+- `hiringSignals[]` with current/stale/unclear status, publication date, checked date and source.
 - `opportunitySummary`
 - `staffingDemandEvidence[]`: source title/URL, date, evidence type (verified/inferred), signal and detail.
 - `potentialRoles[]`
 - `potentialPeople[]`: name, designation, company association, opportunity relevance, reason, public source URL and confidence.
-- `score`, `scoreBreakdown[]`, `riskFlags[]`, `recommendedNextStep`
+- `score`, `tier` (A/B/C), `scoreBreakdown[]` using the six YouHired 100-point pilot criteria, `riskFlags[]`, `unknowns[]`, `conflicts[]`, `recommendedNextStep`.
+- `outreachDraft` with human-review readiness, subject/body, personalisation fact, inference and blockers. It is a draft only and is never sent.
 - `groundingSources[]`, `researchAsOf`, `fetchedAt`
 
-The endpoint uses Gemini Google Search grounding and server-side API credentials. It validates and bounds returned fields but model output is not independently verified by TalentGrid. The UI must treat results as research leads requiring human review. People without a public HTTPS evidence URL are discarded. No private contact details are requested or returned.
+The endpoint uses Gemini Google Search grounding and server-side API credentials. Its prompt follows `docs/YOUHIRED_PROSPECTING_AGENT.md` and the source knowledge pack's India startup ICP, role families, evidence labels, 100-point scoring model and outreach policy. It validates and bounds returned fields but model output is not independently verified by TalentGrid. The UI must treat results as research leads requiring human review. People without a public HTTPS evidence URL are discarded. No private contact details are requested or returned.
 
 ## Security and limits
 - `/api/research` is unauthenticated at this development stage. CORS/origin checks are not authentication.
