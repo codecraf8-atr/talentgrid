@@ -100,7 +100,7 @@ Use only actual public web research and grounded source URLs. If a fact cannot b
    console.error('TalentGrid Gemini request failed:',{status:response.status,model,message:detail,details:errorDetails});
    if(response.status===429){
     const hasFreeTierQuota=detail.toLowerCase().includes('free_tier')||JSON.stringify(errorDetails).toLowerCase().includes('free_tier');
-    const isGemini3Plus=/^gemini-(?:3|4)\\./i.test(model)||/^gemini-(?:3|4)-/i.test(model);
+    const isGemini3Plus=/^gemini-(?:3|4)\./i.test(model)||/^gemini-(?:3|4)-/i.test(model);
     const groundingMessage=isGemini3Plus?'Google Search grounding for Gemini 3+ is not available on the Gemini API Free Tier. This research endpoint requires Google Search grounding. Upgrade this AI Studio project to a Paid Tier, then retry. If the project is already Paid, inspect the full quota details in AI Studio Rate Limits and Billing.':'Gemini rejected the request with HTTP 429 (RESOURCE_EXHAUSTED). Check the exact quota metric, model limit, project tier, billing/spend cap and grounding limits in AI Studio.';
     return res.status(429).json({code:hasFreeTierQuota?'GEMINI_FREE_TIER_QUOTA_EXHAUSTED':'GEMINI_RESOURCE_EXHAUSTED',error:groundingMessage,model,googleMessage:detail,quotaDetails:errorDetails});
    }
