@@ -55,12 +55,14 @@ test('HTTP method and preflight contract', async () => {
   assert.equal(options.ended, true);
 });
 
-test('empty configuration returns a clear 400 response', async () => {
+test('empty board configuration returns an empty successful feed', async () => {
   const restoreEnv = withoutProviderKeys();
   try {
     const result = await invoke({ boards: [] });
-    assert.equal(result.statusCode, 400);
-    assert.match(result.body.error, /Add company boards or configure/);
+    assert.equal(result.statusCode, 200);
+    assert.deepEqual(result.body.jobs, []);
+    assert.equal(result.body.total, 0);
+    assert.deepEqual(result.body.results, []);
   } finally {
     restoreEnv();
   }
