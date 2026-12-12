@@ -11,7 +11,9 @@
     "start": "vercel dev",
     "test:api": "node --test tests/phase0-api.test.cjs",
     "test:browser": "node tests/phase0-browser.cjs",
-    "test": "npm run test:api && npm run test:browser"
+    "test": "npm run test:api && npm run test:company-intelligence && npm run test:research && npm run test:browser",
+    "test:company-intelligence": "node --test tests/company-intelligence.test.cjs",
+    "test:research": "node --test tests/research-parser.test.cjs"
   },
   "devDependencies": {
     "vercel": "^39.2.2",

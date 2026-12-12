@@ -17,13 +17,19 @@ A single company-centric workflow that discovers, groups, researches and priorit
 
 ### A. Opportunity discovery
 - Retain direct ATS/company career-board adapters and configured job APIs.
-- Add a server-side, Gemini-grounded web research agent to discover public hiring and business signals beyond structured job feeds.
+- Add a server-side, Tavily-grounded web research agent analysed with Cloudflare Workers AI to discover public hiring and business signals beyond structured job feeds.
 - Research signals may include hiring surges, new teams, geographic expansion, new projects, technology initiatives, acquisitions/funding where relevant, delivery commitments and explicit vendor/staffing procurement evidence.
 - Every signal must retain its source URL, title, date where available, retrieval timestamp and evidence classification.
 - Distinguish verified evidence from inference. A vacancy alone is not proof of external staffing demand.
 - Respect robots.txt, site terms, privacy requirements and reasonable request limits. Do not scrape behind logins, bypass access controls, or scrape LinkedIn profiles.
 
 ### B. Company-centric opportunity model
+- Canonicalize company names conservatively; retain the original display name and source/board association.
+- Group vacancies by company without deleting source records; detect likely duplicate listings using canonical company, normalized title, location and URL evidence.
+- Distinguish unique positions from raw source rows and expose duplicate counts.
+- Normalize role family and seniority to support company-level hiring analysis.
+- Preserve source dates as unknown when providers do not supply them; never manufacture freshness or first-seen history.
+- Current implementation adds a deterministic company hiring-activity index from unique vacancy volume, technical-role mix, published-date freshness, ATS source diversity and role-family diversity. It is an activity indicator, not a probability of staffing demand or client conversion.
 - Normalize company identity across ATS boards, web sources and job listings.
 - Group multiple roles and independent evidence into one company opportunity.
 - Categorize role families, locations, work model, hiring intensity and recency.
@@ -48,11 +54,13 @@ A single company-centric workflow that discovers, groups, researches and priorit
 - Duplicate listings do not inflate company/job counts.
 - Multiple roles and web signals group under the correct company with source provenance.
 - Opportunity score is reproducible for the same evidence and its components are inspectable.
+- Company groupings show unique positions, likely duplicate rows, source diversity, role families, and published-date coverage.
+- Hiring-activity index components are visible and do not imply confirmed vendor demand.
 - Web research returns citations/evidence and marks inferred signals separately.
 - Potential people have source URLs and confidence; unsupported people are omitted.
 - No fabricated contacts, titles, vendor requirements or conversion probabilities.
 - Search/filter/exclusion/export and refresh preserve stable data; failures are visible.
-- Gemini key remains server-side and research gracefully reports when not configured.
+- Cloudflare and Tavily credentials remain server-side; research gracefully reports when providers are unavailable.
 
 ## Phase 2 — Prospecting CRM
 - Accounts, contacts, pipeline, notes, activity log, tasks, follow-up reminders, history, deduplication, nurture/recycling, disqualification and export.
