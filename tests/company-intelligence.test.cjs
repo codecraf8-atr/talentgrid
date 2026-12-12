@@ -8,23 +8,18 @@ const end = html.indexOf('\nfunction excludeCompany', start);
 assert.ok(start >= 0 && end > start, 'company intelligence functions must exist in index.html');
 const source = html.slice(start, end);
 const keyStart = html.indexOf('function intelKey(');
-const keyEnd = html.indexOf('\\n', keyStart);
+const keyEnd = html.indexOf('\n', keyStart);
 assert.ok(keyStart >= 0 && keyEnd > keyStart, 'production intelKey function must exist in index.html');
 const productionIntelKey = html.slice(keyStart, keyEnd);
 
 function evaluate(jobs) {
   const sandbox = {
     state: { jobs, excludedCompanies: [] },
-    intelKey(value) {
-      return String(value || 'Unknown company').toLowerCase()
-        .replace(/\b(?:inc|llc|ltd|limited|pvt|private|corp|corporation|plc|technologies|technology|solutions|group)\b/g, '')
-        .replace(/[^a-z0-9]+/g, ' ').trim();
-    },
     intelTarget: () => true,
     Date, Map, Set, String, Math, isNaN,
   };
   vm.createContext(sandbox);
-  vm.runInContext(source + '\nthis.result = intelGroups();', sandbox);
+  vm.runInContext(productionIntelKey + '\n' + source + '\nthis.result = intelGroups();', sandbox);
   return sandbox.result;
 }
 
