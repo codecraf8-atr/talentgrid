@@ -95,7 +95,17 @@ Use only actual public web research and grounded source URLs. If a fact cannot b
   const configuredModel=clean(process.env.GEMINI_MODEL||'gemini-3.5-flash-lite',120).replace(/^models\//i,'').replace(/:generateContent$/i,'').trim();const normalizedModel=/^gemini-[a-z0-9.-]+$/i.test(configuredModel)?configuredModel:'gemini-3.5-flash-lite';const model=/^gemini-2\.5-(?:flash|flash-lite)$/i.test(normalizedModel)?'gemini-3.5-flash-lite':normalizedModel;
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.15,maxOutputTokens:8500}}),signal:controller.signal});
   const raw=await response.text();let payload;try{payload=JSON.parse(raw)}catch{throw new Error('Gemini returned an invalid response (HTTP '+response.status+')')}
-  if(!response.ok){const detail=clean(payload.error?.message||'Gemini research request failed (HTTP '+response.status+')',240);console.error('TalentGrid Gemini request failed:',{status:response.status,model,detail});throw new Error(detail+' [model: '+model+']')}
+  if(!response.ok){
+   const googleError=payload.error||{},detail=clean(googleError.message||'Gemini research request failed (HTTP '+response.status+')',1800),errorDetails=Array.isArray(googleError.details)?googleError.details:[];
+   console.error('TalentGrid Gemini request failed:',{status:response.status,model,message:detail,details:errorDetails});
+   if(response.status===429){
+    const hasFreeTierQuota=detail.toLowerCase().includes('free_tier')||JSON.stringify(errorDetails).toLowerCase().includes('free_tier');
+    const isGemini3Plus=/^gemini-(?:3|4)\\./i.test(model)||/^gemini-(?:3|4)-/i.test(model);
+    const groundingMessage=isGemini3Plus?'Google Search grounding for Gemini 3+ is not available on the Gemini API Free Tier. This research endpoint requires Google Search grounding. Upgrade this AI Studio project to a Paid Tier, then retry. If the project is already Paid, inspect the full quota details in AI Studio Rate Limits and Billing.':'Gemini rejected the request with HTTP 429 (RESOURCE_EXHAUSTED). Check the exact quota metric, model limit, project tier, billing/spend cap and grounding limits in AI Studio.';
+    return res.status(429).json({code:hasFreeTierQuota?'GEMINI_FREE_TIER_QUOTA_EXHAUSTED':'GEMINI_RESOURCE_EXHAUSTED',error:groundingMessage,model,googleMessage:detail,quotaDetails:errorDetails});
+   }
+   throw new Error(detail+' [model: '+model+']')
+  }
   const candidate=payload.candidates?.[0],modelText=(candidate?.content?.parts||[]).map(p=>p.text||'').join('\\n');if(!modelText)throw new Error('Gemini returned no research content');
    const data=parseJson(modelText),chunks=candidate?.groundingMetadata?.groundingChunks||[],grounding=chunks.map(c=>c.web?{title:clean(c.web.title,180),url:clean(c.web.uri,800)}:null).filter(x=>x?.url&&isHttpsUrl(x.url));
    const safePeople=(Array.isArray(data.potentialPeople)?data.potentialPeople:[]).slice(0,8).map(p=>({name:clean(p.name,120),designation:clean(p.designation,140),companyAssociation:clean(p.companyAssociation,140),relevance:clean(p.relevance,220),reason:clean(p.reason,320),sourceUrl:clean(p.sourceUrl,800),checkedDate:clean(p.checkedDate,30),confidence:['high','medium','low'].includes(p.confidence)?p.confidence:'low'})).filter(p=>p.name&&p.designation&&isHttpsUrl(p.sourceUrl));
