@@ -66,7 +66,7 @@ test('empty configuration returns a clear 400 response', async () => {
   }
 });
 
-test('all seven board adapters normalize jobs and deduplicate matching URLs', async () => {
+test('six supported board adapters normalize jobs; the disabled custom connector fails safely', async () => {
   const restoreEnv = withoutProviderKeys();
   const originalFetch = global.fetch;
   try {
@@ -86,10 +86,7 @@ test('all seven board adapters normalize jobs and deduplicate matching URLs', as
       if (url.includes('.recruitee.com')) {
         return makeResponse({ offers: [{ id: 'r1', title: 'QA Engineer', careers_url: 'https://jobs.example.com/recruitee' }] });
       }
-      if (url.includes('custom.example.com')) {
-        return makeResponse({ results: [{ id: 'c1', title: 'DevOps Engineer', url: 'https://jobs.example.com/custom' }] });
-      }
-      if (url.includes('/wday/cxs/')) {
+            if (url.includes('/wday/cxs/')) {
         return makeResponse({ jobPostings: [{ title: 'Workday Engineer', externalPath: '/job/workday-1' }] });
       }
       throw new Error('Unexpected URL: ' + url);
@@ -109,8 +106,11 @@ test('all seven board adapters normalize jobs and deduplicate matching URLs', as
 
     assert.equal(result.statusCode, 200);
     assert.equal(result.body.results.length, 7);
-    assert.ok(result.body.results.every((entry) => entry.status === 'ok'));
-    assert.equal(result.body.total, 6, 'duplicate URL from Greenhouse and Lever should be returned once');
+    assert.equal(result.body.results.filter((entry) => entry.status === 'ok').length, 6);
+    const custom = result.body.results.find((entry) => entry.boardId === 'c');
+    assert.equal(custom.status, 'error');
+    assert.match(custom.error, /temporarily disabled/);
+    assert.equal(result.body.total, 5, 'supported board jobs deduplicate the shared Greenhouse/Lever URL');
     assert.ok(result.body.jobs.every((job) => job.title && job.company && job.url && job.source));
   } finally {
     global.fetch = originalFetch;
