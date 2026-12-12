@@ -16,12 +16,49 @@ function originAllowed(req) {
   } catch { return false; }
 }
 function parseJson(text) {
-  const raw = String(text || "").trim();
-  try { return JSON.parse(raw); } catch {
-    const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
-    if (a >= 0 && b > a) return JSON.parse(raw.slice(a, b + 1));
-    throw new Error("Research model returned an unreadable response");
+  let raw = String(text || "").trim();
+  if (!raw) throw new Error("Research model returned an empty response");
+  raw = raw.replace(/^\uFEFF/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
+  try {
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected a JSON object");
+    return value;
+  } catch (firstError) {
+    // Recover only a complete JSON object. Never silently accept a truncated payload.
+    const start = raw.indexOf("{");
+    if (start >= 0) {
+      let depth = 0, quoted = false, escaped = false;
+      for (let i = start; i < raw.length; i++) {
+        const ch = raw[i];
+        if (quoted) {
+          if (escaped) escaped = false;
+          else if (ch === "\\\\") escaped = true;
+          else if (ch === '"') quoted = false;
+          continue;
+        }
+        if (ch === '"') quoted = true;
+        else if (ch === "{") depth++;
+        else if (ch === "}" && --depth === 0) {
+          const candidate = JSON.parse(raw.slice(start, i + 1));
+          if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) break;
+          return candidate;
+        }
+      }
+    }
+    throw new Error("Research model returned invalid or truncated JSON");
   }
+}
+function validateResearchPayload(data) {
+  const requiredArrays = ["hiringSignals", "staffingDemandEvidence", "potentialRoles", "potentialPeople", "scoreBreakdown", "riskFlags", "unknowns", "conflicts"];
+  const missing = requiredArrays.filter(key => !Array.isArray(data[key]));
+  if (missing.length) throw new Error("Research model response is missing required sections: " + missing.join(", "));
+  if (!data.outreachDraft || typeof data.outreachDraft !== "object" || Array.isArray(data.outreachDraft)) {
+    throw new Error("Research model response is missing the outreachDraft object");
+  }
+  if (data.scoreBreakdown.length > 20 || data.hiringSignals.length > 100 || data.potentialPeople.length > 50) {
+    throw new Error("Research model response exceeded section limits");
+  }
+  return data;
 }
 function isHttpsUrl(v) {
   try { return new URL(String(v || "")).protocol === "https:"; } catch { return false; }
@@ -139,7 +176,7 @@ module.exports = async function handler(req, res) {
     const modelText = cf?.result?.response || cf?.result?.output_text ||
       cf?.result?.choices?.[0]?.message?.content || cf?.choices?.[0]?.message?.content;
     if (!modelText) throw new Error("Cloudflare Workers AI returned no text response");
-    const data = parseJson(modelText);
+    const data = validateResearchPayload(parseJson(modelText));
     const safeSources = sources.map(s => ({ title:s.title, url:s.url, publishedDate:s.publishedDate, query:s.query }));
     const safePeople = (Array.isArray(data.potentialPeople) ? data.potentialPeople : []).slice(0, 8).map(p => ({
       name:clean(p.name,120), designation:clean(p.designation,140), companyAssociation:clean(p.companyAssociation,140),
