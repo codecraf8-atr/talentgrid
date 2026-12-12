@@ -6,7 +6,8 @@ function clean(v, max = 500) {
 function originAllowed(req) {
   const configured = String(process.env.ALLOWED_ORIGIN || "https://talentgrid-five.vercel.app").replace(/\/+$/, "");
   const origin = String(req.headers?.origin || "").replace(/\/+$/, "");
-  if (!origin) return false;\n  if (origin === configured) return true;
+  if (!origin) return false;
+  if (origin === configured) return true;
   try {
     const u = new URL(origin), host = u.hostname.toLowerCase();
     return u.protocol === "https:" && u.origin === origin &&
