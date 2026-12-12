@@ -24,7 +24,7 @@ YouHired India startup account intelligence and staffing sales-prospecting resea
 - `CLOUDFLARE_API_TOKEN` (required; Workers AI token, never expose to browser)
 - `CLOUDFLARE_MODEL` (optional; defaults to `@cf/openai/gpt-oss-20b`)
 - `TAVILY_API_KEY` (required; server-side web-search key)
-- `ALLOWED_ORIGIN` (optional; defaults to production TalentGrid origin)
+- `ALLOWED_ORIGIN` (optional; defaults to `https://talentgrid-five.vercel.app`; requests without an `Origin` header are rejected, and approved Vercel preview origins are allowed)
 
 ### Request
 ```json
@@ -35,7 +35,7 @@ YouHired India startup account intelligence and staffing sales-prospecting resea
   ]
 }
 ```
-Jobs are bounded to 15 and fields are length-limited.
+Jobs are bounded to 15, fields are length-limited, and the total request body is capped at 24 KB. Provider work is aborted after 25 seconds so the function can return a controlled timeout response within its configured runtime.
 
 ### Response
 - Company profile: `officialWebsite`, `headquarters`, `indiaLocations`, `sector`, `productSummary`, `foundedYear`, `incorporationDate`, `vintageBasis`, `backing`, `employeeEstimate`.
