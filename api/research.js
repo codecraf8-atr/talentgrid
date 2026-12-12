@@ -40,8 +40,12 @@ async function requestJson(url, options, signal, label) {
   let data;
   try { data = JSON.parse(raw); } catch { throw new Error(label + " returned invalid JSON (HTTP " + response.status + ")"); }
   if (!response.ok) {
-    const detail = data?.error?.message || data?.detail || data?.message || label + " failed (HTTP " + response.status + ")";
-    throw new Error(clean(detail, 700));
+    const cloudflareErrors = Array.isArray(data?.errors) ? data.errors
+      .map(x => [x?.code, x?.message].filter(Boolean).join(": "))
+      .filter(Boolean).join("; ") : "";
+    const detail = cloudflareErrors || data?.error?.message || data?.detail || data?.message ||
+      label + " failed (HTTP " + response.status + ")";
+    throw new Error(label + " failed (HTTP " + response.status + "): " + clean(detail, 700));
   }
   return data;
 }
@@ -116,7 +120,12 @@ module.exports = async function handler(req, res) {
       "Every sourceUrl must be one of the supplied URLs. Do not send messages."
     ].join("\n\n");
 
-    const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + encodeURIComponent(model);
+    // Cloudflare's REST route uses the model ID as a path segment containing slashes
+    // (for example @cf/openai/gpt-oss-20b). Do not encode the slashes as %2F.
+    if (!/^@cf\/[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(model)) {
+      throw new Error("Invalid CLOUDFLARE_MODEL format. Expected @cf/provider/model-name.");
+    }
+    const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model;
     const cf = await requestJson(endpoint, {
       method: "POST",
       headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
