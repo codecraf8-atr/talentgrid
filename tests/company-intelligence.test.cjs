@@ -13,7 +13,7 @@ function evaluate(jobs) {
     state: { jobs, excludedCompanies: [] },
     intelKey(value) {
       return String(value || 'Unknown company').toLowerCase()
-        .replace(/\\b(?:inc|llc|ltd|limited|corp|corporation|plc|technologies|technology|solutions|group)\\b/g, '')
+        .replace(/\b(?:inc|llc|ltd|limited|corp|corporation|plc|technologies|technology|solutions|group)\b/g, '')
         .replace(/[^a-z0-9]+/g, ' ').trim();
     },
     intelTarget: () => true,
