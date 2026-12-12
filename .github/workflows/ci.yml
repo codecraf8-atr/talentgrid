@@ -2,9 +2,9 @@ name: TalentGrid CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'feat/**', 'fix/**', 'test/**']
   push:
-    branches: [main, "feat/**", "fix/**"]
+    branches: [main, "feat/**", "fix/**", "test/**"]
 
 permissions:
   contents: read
