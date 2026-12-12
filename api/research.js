@@ -1,12 +1,12 @@
 const MAX_JOBS = 15;
-const TIMEOUT = 45000;
+const TIMEOUT = 25000;
 function clean(v, max = 500) {
   return String(v ?? "").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ").trim().slice(0, max);
 }
 function originAllowed(req) {
   const configured = String(process.env.ALLOWED_ORIGIN || "https://talentgrid-five.vercel.app").replace(/\/+$/, "");
   const origin = String(req.headers?.origin || "").replace(/\/+$/, "");
-  if (!origin || origin === configured) return true;
+  if (!origin) return false;\n  if (origin === configured) return true;
   try {
     const u = new URL(origin), host = u.hostname.toLowerCase();
     return u.protocol === "https:" && u.origin === origin &&
@@ -68,7 +68,7 @@ module.exports = async function handler(req, res) {
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
   if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
-  const company = clean(body.company, 160);
+  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 24000) return res.status(413).json({ error: "Research request is too large" });\n  const company = clean(body.company, 160);
   const jobs = (Array.isArray(body.jobs) ? body.jobs : []).slice(0, MAX_JOBS).map(j => ({
     title: clean(j.title, 160), location: clean(j.location, 100), department: clean(j.department, 80),
     postedAt: clean(j.postedAt, 40), url: clean(j.url, 500)
@@ -192,6 +192,6 @@ module.exports = async function handler(req, res) {
     });
   } catch (e) {
     const message = e.name === "AbortError" ? "Research timed out. Try again later." : clean(e.message || "Research failed",500);
-    return res.status(502).json({ error:message });
+    return res.status(e.name === "AbortError" ? 504 : 502).json({ error:message });
   } finally { clearTimeout(timer); }
 };
