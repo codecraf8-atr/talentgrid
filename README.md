@@ -32,7 +32,7 @@ See [Product Blueprint](docs/PRODUCT_BLUEPRINT.md) and [Roadmap](docs/ROADMAP.md
 
 - Static browser application: `index.html`.
 - Vercel serverless job-fetch endpoint: `api/jobs.js`.
-- Gemini-grounded YouHired staffing prospecting research endpoint: `api/research.js` (`GEMINI_API_KEY` configured server-side only). It follows the documented India startup ICP, evidence labels, 100-point pilot score and human-reviewed outreach policy.
+- Cloudflare Workers AI + Tavily grounded YouHired prospecting research endpoint: `api/research.js`. All credentials are server-side Vercel environment variables.
 - Disabled legacy vault endpoint: `api/vault.js` (returns HTTP 410).
 - Vercel configuration: `vercel.json`.
 - Package configuration: `package.json`.
@@ -52,7 +52,7 @@ The repository's current implementation is a prototype/early operational dashboa
 | Workday | Public Workday career-page URL; tenant/site inferred |
 | Custom JSON | Public HTTPS endpoint returning jobs array or supported wrapper |
 
-The server endpoint also has optional server-side integrations for JobVetta and Job Opportunities API, configured through environment variables. See [API Reference](docs/API_REFERENCE.md). The research agent uses Gemini Google Search grounding; results are evidence-linked research leads, not verified staffing demand or confirmed decision-makers.
+The server endpoint also has optional server-side integrations for JobVetta and Job Opportunities API, configured through environment variables. See [API Reference](docs/API_REFERENCE.md). Research uses Tavily to retrieve public web search evidence and Cloudflare Workers AI to analyse it. Search excerpts are leads, not independently verified staffing demand or confirmed decision-makers.
 
 ## Deployment
 
@@ -92,7 +92,8 @@ npx vercel dev
 - No provisioned database, authentication system, scheduled refresh, email automation or team collaboration exists in this repository's current architecture.
 - The fetch endpoint accepts board configuration in a POST body; the custom adapter can request public HTTPS URLs. Public deployment for untrusted users requires additional authentication, rate limiting, outbound allowlisting and abuse controls.
 - Public hiring activity is not proof of a staffing-vendor requirement.
-- Gemini research requires `GEMINI_API_KEY` in Vercel Environment Variables. The feature reports a configuration message until the key is present.
+- Research requires `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `TAVILY_API_KEY` in Vercel Environment Variables. The endpoint reports a configuration error until all are set.
+- Research output is source-constrained but still requires human review; search excerpts do not independently verify every claim.
 - The system must retain evidence/source attribution and avoid unsupported claims about employers or contacts.
 - Automated LinkedIn scraping, mass outreach and autonomous agent actions are outside the locked scope.
 
