@@ -7,6 +7,10 @@ const start = html.indexOf('function normalizedRoleTitle');
 const end = html.indexOf('\nfunction excludeCompany', start);
 assert.ok(start >= 0 && end > start, 'company intelligence functions must exist in index.html');
 const source = html.slice(start, end);
+const keyStart = html.indexOf('function intelKey(');
+const keyEnd = html.indexOf('\\n', keyStart);
+assert.ok(keyStart >= 0 && keyEnd > keyStart, 'production intelKey function must exist in index.html');
+const productionIntelKey = html.slice(keyStart, keyEnd);
 
 function evaluate(jobs) {
   const sandbox = {
