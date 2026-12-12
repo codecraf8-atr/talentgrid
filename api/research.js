@@ -69,7 +69,8 @@ module.exports = async function handler(req, res) {
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
   if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
-  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 24000) return res.status(413).json({ error: "Research request is too large" });\n  const company = clean(body.company, 160);
+  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 24000) return res.status(413).json({ error: "Research request is too large" });
+  const company = clean(body.company, 160);
   const jobs = (Array.isArray(body.jobs) ? body.jobs : []).slice(0, MAX_JOBS).map(j => ({
     title: clean(j.title, 160), location: clean(j.location, 100), department: clean(j.department, 80),
     postedAt: clean(j.postedAt, 40), url: clean(j.url, 500)
