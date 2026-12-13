@@ -167,7 +167,6 @@ async function downloadText(page, button) {
     await page.route('**/api/discovery', async (route) => {
       const request = route.request();
       assert.equal(request.method(), 'POST');
-      assert.equal(request.headers()['authorization'], 'Bearer test-discovery-token');
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
         total: 1, results: [{
           title: 'Example AI Systems | Careers',
@@ -191,7 +190,7 @@ async function downloadText(page, button) {
         }]
       }) });
     });
-    await page.locator('#discoveryToken').fill('test-discovery-token');
+    assert.equal(await page.locator('#discoveryToken').count(), 0);
     await page.locator('#discoverMarketBtn').click();
     await page.locator('#discoveredCompanyList').getByText('Example AI Systems').waitFor();
     assert.equal(await page.locator('#discoveredCompanyList .job').count(), 1);
