@@ -98,24 +98,23 @@ function toggleFocus(k){state.focusCompanies=state.focusCompanies||[];let i=stat
 function renderDiscoveredCompanies(){
  const el=document.getElementById('discoveredCompanyList');if(!el)return;
  const rows=state.discoveredCompanies||[];
- if(!rows.length){el.innerHTML='<div class="empty"><h3>No market discoveries yet</h3><p>Run a search to find companies from public sources. Results are leads, not confirmed vacancies.</p></div>';return}
+ if(!rows.length){el.innerHTML='<div class="empty"><h3>No companies discovered yet</h3><p>Search returns company profiles and official company websites only. Candidates remain unverified until checked.</p></div>';return}
  el.innerHTML=rows.map((c,i)=>{
   const r=state.researchByCompany?.[intelKey(c.company)]||{};
   const people=(r.potentialPeople||[]).map(p=>'<div class="companyline"><strong>'+esc(p.name)+'</strong> · '+esc(p.designation)+' <span class="tag">'+esc(p.confidence||'low')+' confidence</span><div>'+esc(p.relevance||p.reason||'')+'</div><a href="'+esc(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Public evidence ↗</a></div>').join('');
-  const sources=(c.sources||[]).map(s=>'<div class="companyline"><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title||s.url)+' ↗</a><div>'+esc(s.sourceType||'Public source')+' · '+esc(s.evidenceStatus||'unverified')+'</div></div>').join('');
-  return '<div class="job"><div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><strong>'+esc(c.company)+'</strong><span class="pill">Discovered lead</span>'+(r.score!=null?'<span class="tag">Research score '+Number(r.score)+'/100</span>':'')+'</div><div class="companyline">'+esc(c.industry||'Technology')+' · Discovered '+esc(c.discoveredAt||'')+'</div><p class="jobdesc">'+esc(c.excerpt||'No summary returned')+'</p><div class="companyline">'+(c.url?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a>':'')+'</div>'+sources+(r.loading?'<div class="notice">Researching public leadership profiles and hiring evidence…</div>':'')+(r.error?'<div class="notice">'+esc(r.error)+'</div>':'')+(people?'<div style="margin-top:12px"><strong>Potential decision-makers</strong>'+people+'</div>':'')+'</div><div class="jobright"><button class="btn" onclick="researchDiscovered('+i+')">Find decision-makers</button><button class="btn" onclick="removeDiscovery('+i+')">Remove</button></div></div>'
+  const sources=(c.sources||[]).map(s=>'<div class="companyline"><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title||s.url)+' ↗</a><div>'+esc(s.sourceType||'Company profile')+' · '+esc(s.evidenceStatus||'unverified')+'</div></div>').join('');
+  return '<div class="job"><div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><strong>'+esc(c.company)+'</strong><span class="pill">Company candidate</span></div><div class="companyline">'+esc(c.industry||'Technology')+' · Discovered '+esc(c.discoveredAt||'')+'</div><p class="jobdesc">'+esc(c.excerpt||'Company profile source found. Verify details before outreach.')+'</p><div class="companyline">'+(c.websiteUrl?'<a href="'+esc(c.websiteUrl)+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(c.url?' · <a href="'+esc(c.url)+'" target="_blank" rel="noopener noreferrer">Source profile ↗</a>':'')+'</div>'+sources+(r.loading?'<div class="notice">Researching public leadership profiles and company evidence…</div>':'')+(r.error?'<div class="notice">'+esc(r.error)+'</div>':'')+(people?'<div style="margin-top:12px"><strong>Potential decision-makers</strong>'+people+'</div>':'')+'</div><div class="jobright"><button class="btn" onclick="researchDiscovered('+i+')">Find decision-makers</button><button class="btn" onclick="removeDiscovery('+i+')">Remove</button></div></div>'
  }).join('');
 }
 function saveDiscoveryResults(results,industry){
  state.discoveredCompanies=state.discoveredCompanies||[];
  for(const x of results||[]){
-  const host=(()=>{try{return new URL(x.url).hostname.replace(/^www\./,'')}catch{return ''}})();
-  const company=String(x.title||host||'').split(/[|–-]/)[0].trim().slice(0,120);
+  const company=String(x.companyName||'').trim().slice(0,120);
   if(!company||!x.url)continue;
-  const key=intelKey(company);
+  const key=intelKey(company),source={title:x.title||company,url:x.url,sourceType:x.sourceType||'company_profile',evidenceStatus:x.evidenceStatus||'unverified'};
+  const item={company,industry,excerpt:String(x.excerpt||'').slice(0,900),url:x.url,websiteUrl:x.websiteUrl||'',sourceType:x.sourceType||'company_profile',evidenceStatus:x.evidenceStatus||'unverified',discoveredAt:new Date().toISOString(),sources:[source]};
   const existing=state.discoveredCompanies.find(y=>intelKey(y.company)===key||y.url===x.url);
-  const item={company,industry,excerpt:String(x.excerpt||'').slice(0,900),url:x.url,sourceType:x.sourceType||'company_discovery',evidenceStatus:x.evidenceStatus||'unverified',discoveredAt:new Date().toISOString(),sources:[{title:x.title||company,url:x.url,sourceType:x.sourceType||'public_source',evidenceStatus:x.evidenceStatus||'unverified'}]};
-  if(existing){existing.sources=[...(existing.sources||[]),...item.sources].filter((s,i,a)=>a.findIndex(z=>z.url===s.url)===i);existing.excerpt=existing.excerpt||item.excerpt}
+  if(existing){existing.sources=[...(existing.sources||[]),source].filter((s,i,a)=>a.findIndex(z=>z.url===s.url)===i);existing.excerpt=existing.excerpt||item.excerpt;existing.websiteUrl=existing.websiteUrl||item.websiteUrl}
   else state.discoveredCompanies.unshift(item);
  }
  state.discoveredCompanies=state.discoveredCompanies.slice(0,100);persist();renderDiscoveredCompanies();
@@ -124,13 +123,13 @@ async function discoverMarket(){
  const btn=document.getElementById('discoverMarketBtn'),status=document.getElementById('discoveryStatus');
  const industry=document.getElementById('discoveryIndustry').value.trim(),focus=document.getElementById('discoveryFocus').value.trim();
  if(!industry){status.textContent='Enter an industry to search.';return}
- btn.disabled=true;btn.textContent='Searching…';status.textContent='Searching public company, ATS, careers and growth sources…';
+ btn.disabled=true;btn.textContent='Searching…';status.textContent='Finding India-focused company profiles and official websites…';
  try{
   const response=await fetch('/api/discovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({industry,focus})});
   const data=await response.json().catch(()=>({error:'Discovery service returned invalid JSON'}));
   if(!response.ok)throw new Error(data.error||'Discovery failed (HTTP '+response.status+')');
-  saveDiscoveryResults(data.results||[],document.getElementById('discoveryIndustry').value);
-  status.textContent=(data.total||0)+' public-source results found. Results are unverified leads; run decision-maker research on a company to validate its opportunity and public leadership profiles.';
+  saveDiscoveryResults(data.results||[],industry);
+  status.textContent=(data.total||0)+' company candidates found. These are unverified company profiles, not confirmed hiring signals. Select a company to research public decision-makers.';
  }catch(e){status.textContent=String(e.message||'Discovery failed');}
  finally{btn.disabled=false;btn.textContent='⌕ Discover companies'}
 }
