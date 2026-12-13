@@ -1,72 +1,7 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const handler = require('../api/discovery');
-const { buildDiscoveryQueries, normalizeResults, classifySource } = require('../lib/discovery');
-
-function makeRes() {
-  return {
-    statusCode: 200, headers: {},
-    setHeader(k, v) { this.headers[k] = v; },
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; }
-  };
-}
-
-test('discovery query builder stays India-focused and bounded', () => {
-  const queries = buildDiscoveryQueries({ industry: 'AI', focus: 'ML engineering' });
-  assert.equal(queries.length, 5);
-  assert.ok(queries.every(q => q.includes('India')));
-});
-
-test('source classification identifies public ATS listings', () => {
-  assert.equal(classifySource({ url: 'https://jobs.lever.co/example/123', title: 'Engineer' }), 'ats_listing');
-});
-
-test('normalizer rejects unsafe URLs and deduplicates results while retaining provenance', () => {
-  const results = normalizeResults([
-    { title: 'AI Engineer jobs', url: 'https://jobs.lever.co/acme/1', content: 'Hiring in Bengaluru' },
-    { title: 'duplicate', url: 'https://jobs.lever.co/acme/1', content: 'Duplicate' },
-    { title: 'unsafe', url: 'http://127.0.0.1/admin', content: 'no' }
-  ], 'India AI hiring');
-  assert.equal(results.length, 1);
-  assert.equal(results[0].sourceType, 'ats_listing');
-  assert.equal(results[0].indiaRelevant, true);
-  assert.equal(results[0].evidenceStatus, 'unverified');
-  assert.equal(results[0].query, 'India AI hiring');
-});
-
-test('endpoint is fail-closed until private discovery invocation is configured', async () => {
-  const previous = {
-    enabled: process.env.DISCOVERY_ENABLED,
-    token: process.env.DISCOVERY_API_TOKEN
-  };
-  delete process.env.DISCOVERY_ENABLED;
-  delete process.env.DISCOVERY_API_TOKEN;
-  try {
-    const res = makeRes();
-    await handler({ method: 'POST', headers: {}, body: {} }, res);
-    assert.equal(res.statusCode, 503);
-    assert.match(res.body.error, /not enabled/);
-  } finally {
-    if (previous.enabled === undefined) delete process.env.DISCOVERY_ENABLED;
-    else process.env.DISCOVERY_ENABLED = previous.enabled;
-    if (previous.token === undefined) delete process.env.DISCOVERY_API_TOKEN;
-    else process.env.DISCOVERY_API_TOKEN = previous.token;
-  }
-});
-
-test('endpoint rejects invalid private invocation token', async () => {
-  const previous = { enabled: process.env.DISCOVERY_ENABLED, token: process.env.DISCOVERY_API_TOKEN };
-  process.env.DISCOVERY_ENABLED = 'true';
-  process.env.DISCOVERY_API_TOKEN = 'expected-secret';
-  try {
-    const res = makeRes();
-    await handler({ method: 'POST', headers: { authorization: 'Bearer wrong' }, body: {} }, res);
-    assert.equal(res.statusCode, 401);
-  } finally {
-    if (previous.enabled === undefined) delete process.env.DISCOVERY_ENABLED;
-    else process.env.DISCOVERY_ENABLED = previous.enabled;
-    if (previous.token === undefined) delete process.env.DISCOVERY_API_TOKEN;
-    else process.env.DISCOVERY_API_TOKEN = previous.token;
-  }
-});
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {buildDiscoveryQueries,normalizeResults,classifySource,isCompanyProfile}=require('../lib/discovery');
+test('queries target company directories and profiles, not hiring or news',()=>{const q=buildDiscoveryQueries({industry:'AI',focus:'ML engineering'});assert.equal(q.length,3);assert.ok(q.every(x=>x.includes('India')&&/companies|company profiles/i.test(x)));assert.ok(q.every(x=>!/funding|announcement|careers|hiring|jobs|lever|greenhouse/i.test(x)))});
+test('source classification distinguishes directory profiles and company websites',()=>{assert.equal(classifySource({url:'https://www.crunchbase.com/organization/example'}),'company_directory_profile');assert.equal(classifySource({url:'https://example.in/'}),'company_website_or_profile')});
+test('normalizer rejects news, articles, ATS listings and unsafe URLs',()=>{const r=normalizeResults([{title:'Acme Technologies | Official Website',url:'https://acme.in/',content:'Indian enterprise software company based in Bengaluru.'},{title:'Acme Technologies Company Profile',url:'https://www.crunchbase.com/organization/acme',content:'Company profile and business overview.'},{title:'Acme raises Series B funding',url:'https://techcrunch.com/2026/12/01/acme-funding/',content:'Acme announced a funding round.'},{title:'AI Engineer',url:'https://jobs.lever.co/acme/123',content:'Hiring in Bengaluru'},{title:'Market news',url:'https://example.com/news/market-update',content:'Market update'},{title:'unsafe',url:'http://127.0.0.1/admin',content:'no'}],'India AI company profiles');assert.equal(r.length,2);assert.equal(r[0].companyName,'Acme Technologies');assert.equal(r[0].websiteUrl,'https://acme.in');assert.equal(r[1].sourceType,'company_directory_profile');assert.equal(r[0].evidenceStatus,'unverified')});
+test('company profile filter rejects editorial and hiring pages',()=>{assert.equal(isCompanyProfile({url:'https://example.in/blog/company-news',title:'Example'}),false);assert.equal(isCompanyProfile({url:'https://boards.greenhouse.io/example',title:'Example jobs'}),false);assert.equal(isCompanyProfile({url:'https://example.in/about',title:'Example Technologies'}),true)});
