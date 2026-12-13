@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           api_key: tavilyKey, query, search_depth: 'advanced',
-          max_results: 8, include_answer: false, include_raw_content: false
+          max_results: 10, include_answer: false, include_raw_content: false
         })
       });
       const raw = await response.text();
@@ -61,12 +61,12 @@ module.exports = async function handler(req, res) {
     const records = batches.flatMap(batch => normalizeResults(batch.results, batch.query));
     const unique = [...new Map(records.map(item => [item.url.toLowerCase(), item])).values()];
     return res.status(200).json({
-      mode: 'on_demand_discovery',
+      mode: 'company_profile_discovery',
       region: 'India',
       queriesRun: queries.length,
       total: unique.length,
       results: unique,
-      warning: 'Search results are unverified discovery leads, not confirmed vacancies, staffing demand or decision-makers.'
+      warning: 'Company candidates are unverified public-source matches. Verify identity, official website and India presence before outreach.'
     });
   } catch (error) {
     const message = error?.name === 'AbortError' ? 'Discovery search timed out' : clean(error?.message || 'Discovery search failed', 220);
