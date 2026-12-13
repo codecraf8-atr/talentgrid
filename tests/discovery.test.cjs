@@ -1,0 +1,17 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {buildDiscoveryQueries,normalizeResults,classifySource,isCompanyProfile}=require('../lib/discovery');
+test('queries target India company profiles and official sites',()=>{const q=buildDiscoveryQueries({industry:'AI',focus:'ML engineering'});assert.equal(q.length,3);assert.ok(q.every(x=>x.includes('India')&&/company|official website/i.test(x)));assert.ok(q.every(x=>!/funding|announcement|careers|hiring|jobs|lever|greenhouse/i.test(x)))});
+test('source classification distinguishes directory profiles and company websites',()=>{assert.equal(classifySource({url:'https://www.crunchbase.com/organization/example'}),'company_directory_profile');assert.equal(classifySource({url:'https://example.in/'}),'company_website_or_profile')});
+test('normalizer rejects news, articles, ATS listings, unsafe URLs and list pages',()=>{const r=normalizeResults([
+{title:'Acme Technologies | Official Website',url:'https://acme.in/',content:'Indian enterprise software company based in Bengaluru.'},
+{title:'Acme Technologies Company Profile',url:'https://www.crunchbase.com/organization/acme',content:'Company profile and business overview.'},
+{title:'Acme raises Series B funding',url:'https://techcrunch.com/2026/12/01/acme-funding/',content:'Acme announced a funding round.'},
+{title:'AI Engineer',url:'https://jobs.lever.co/acme/123',content:'Hiring in Bengaluru'},
+{title:'Market news',url:'https://example.com/news/market-update',content:'Market update'},
+{title:'List of 3,308 AI Companies in India 2026',url:'https://readycontacts.com/india-ai-companies',content:'We actively track and manage a comprehensive AI database. Request a free dataset.'},
+{title:'Medium',url:'https://medium.com/some-ai-story',content:'Complete overview of the AI startup ecosystem in India.'},
+{title:'Top AI Startups in India',url:'https://example.com/top-ai-startups',content:'Industry reports tracking startup growth show AI companies increasingly spreading.'},
+{title:'List of 88 Database Technology Startups in India & Market Trends - Tracxn',url:'https://tracxn.com/d/companies/database-technology-startups-in-india',content:'Here is the list of top database technology startups in India.'},
+{title:'unsafe',url:'http://127.0.0.1/admin',content:'no'}],'India AI company profiles');assert.equal(r.length,2);assert.equal(r[0].companyName,'Acme Technologies');assert.equal(r[0].websiteUrl,'https://acme.in');assert.equal(r[1].sourceType,'company_directory_profile');assert.equal(r[0].evidenceStatus,'unverified')});
+test('company profile filter rejects editorial, dataset and generic directory pages',()=>{assert.equal(isCompanyProfile({url:'https://example.in/blog/company-news',title:'Example'}),false);assert.equal(isCompanyProfile({url:'https://boards.greenhouse.io/example',title:'Example jobs'}),false);assert.equal(isCompanyProfile({url:'https://example.in/about',title:'Example Technologies',content:'Enterprise software company headquartered in Bengaluru.'}),true);assert.equal(isCompanyProfile({url:'https://medium.com/@writer/post',title:'Medium',content:'AI company overview'}),false);assert.equal(isCompanyProfile({url:'https://tracxn.com/d/companies/database-startups',title:'List of 88 Database Technology Startups in India',content:'Here is the list of startups'}),false);assert.equal(isCompanyProfile({url:'https://crunchbase.com/search/organizations',title:'AI companies in India',content:'Search organizations'}),false)});
