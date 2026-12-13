@@ -27,7 +27,7 @@
 <div class="feedhead"><div><div class="feedtitle">Market discovery</div><div class="count">Find India-focused companies beyond connected ATS boards</div></div><span class="pill">On-demand</span></div>
 <div class="toolbar" style="align-items:end">
 <div class="field" style="flex:1;min-width:180px;margin:0"><label for="discoveryIndustry">Industry</label><input id="discoveryIndustry" maxlength="60" value="technology" placeholder="e.g. fintech, SaaS"></div>
-<div class="field" style="flex:2;min-width:220px;margin:0"><label for="discoveryFocus">Hiring / growth focus</label><input id="discoveryFocus" maxlength="100" value="software engineering, AI and data" placeholder="e.g. AI hiring, cloud, data"></div>
+<div class="field" style="flex:2;min-width:220px;margin:0"><label for="discoveryFocus">Company profile focus</label><input id="discoveryFocus" maxlength="100" value="software, AI and data companies" placeholder="e.g. B2B SaaS, fintech, AI platforms"></div>
 <button class="btn primary" id="discoverMarketBtn" onclick="discoverMarket()">⌕ Discover companies</button>
 </div>
 <div id="discoveryStatus" class="notice" role="status">Enter an industry and hiring focus, then discover companies and relevant public decision-makers.</div>
@@ -128,7 +128,7 @@ async function discoverMarket(){
   const response=await fetch('/api/discovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({industry,focus})});
   const data=await response.json().catch(()=>({error:'Discovery service returned invalid JSON'}));
   if(!response.ok)throw new Error(data.error||'Discovery failed (HTTP '+response.status+')');
-  saveDiscoveryResults(data.results||[],industry);
+  state.discoveredCompanies=[];saveDiscoveryResults(data.results||[],industry);
   status.textContent=(data.total||0)+' company candidates found. These are unverified company profiles, not confirmed hiring signals. Select a company to research public decision-makers.';
  }catch(e){status.textContent=String(e.message||'Discovery failed');}
  finally{btn.disabled=false;btn.textContent='⌕ Discover companies'}
