@@ -1,16 +1,9 @@
 'use strict';
 
-const crypto = require('node:crypto');
 const { clean, buildDiscoveryQueries, normalizeResults } = require('../lib/discovery');
 
 const TIMEOUT_MS = 12000;
 const MAX_BODY_BYTES = 4000;
-
-function safeEqual(a, b) {
-  const left = Buffer.from(String(a || ''));
-  const right = Buffer.from(String(b || ''));
-  return left.length === right.length && left.length > 0 && crypto.timingSafeEqual(left, right);
-}
 
 function allowedOrigin(req) {
   const configured = String(process.env.ALLOWED_ORIGIN || 'https://talentgrid-five.vercel.app').replace(/\/+$/, '');
