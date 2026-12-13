@@ -1,45 +1,23 @@
-# Market Discovery Engine (isolated implementation)
+# Market Discovery Engine
 
-## What this branch adds
-- A new, isolated `POST /api/discovery` endpoint.
-- India-focused search-query generation across company discovery, public ATS listings, careers pages and company-growth announcements.
-- Tavily search adapter using only server-side credentials.
-- URL validation, deduplication, bounded excerpts, source classification, query provenance and an explicit unverified evidence status.
-- Unit tests for query generation, normalization, classification and fail-closed access.
+Purpose: return company candidates and company-profile sources only. This endpoint is not a news feed, job-board aggregator or vacancy detector.
 
-## What it deliberately does not change
-- `/api/jobs`, existing ATS adapters, current Job Feed, Research BD, filters, exports, browser storage or production configuration.
-- No existing endpoint or client route is modified.
-- No arbitrary URL fetching is performed by this endpoint, avoiding a new SSRF surface.
+## Search strategy
+- Three India-focused queries for company directories, business profiles and official company websites.
+- No ATS/job-board queries, careers queries, hiring announcements, funding news or press-release queries.
+- Tavily advanced search, up to 10 source results per query.
+- Results are deduplicated and filtered to remove known news publishers, editorial/article paths, hiring pages and public ATS listing hosts.
 
-## Security and activation
-The endpoint is disabled by default. It requires:
-- `DISCOVERY_ENABLED=true`
-- `DISCOVERY_API_TOKEN` (high-entropy server-side secret)
-- `TAVILY_API_KEY` (server-side search credential)
+## Company result fields
+Each result includes normalized company name, source title and URL, official website URL when the source is the company's root domain, source excerpt, source category, India relevance, query provenance, discovery timestamp and an unverified evidence status.
 
-It also requires an Authorization Bearer token. The token must be supplied only by a trusted server-side worker. It must never be embedded in `index.html`, browser storage or a public environment variable.
+Directory profiles are supporting company-profile sources, not official company websites. Search-result text is not proof of employee count, headquarters or hiring demand.
 
-Origin validation is an additional browser boundary, not authentication. The bearer token is the invocation gate.
+## Credentials
+Tavily credentials are read only from the server-side TAVILY_API_KEY environment variable. No key is requested from the user interface.
 
-## Current capability boundary
-This is an on-demand search discovery adapter, not yet a continuously scheduled crawler. Search results are leads, not verified job postings, confirmed staffing demand or confirmed decision-makers. The endpoint returns source URLs and timestamps so a later verification/crawl stage can inspect permitted public pages.
-
-## Required infrastructure before continuous operation
-1. Provision a persistent database (Postgres recommended) and migrations for Company, JobSource, JobPosting, SignalEvent, CrawlRun and Opportunity.
-2. Provision a durable queue/scheduler (for example a managed queue plus scheduled worker) with retries, concurrency limits, per-domain budgets and dead-letter handling.
-3. Implement a server-side worker that owns the discovery token and calls this endpoint; do not place secrets in the browser.
-4. Add verified company identity resolution, job extraction and source freshness checks.
-5. Add retention controls, source-policy checks, robots/terms compliance, monitoring and spend limits.
-6. Complete authentication/authorization and durable abuse controls before enabling browser-facing discovery.
-
-## API contract
-Request:
-```json
-{ "industry": "technology", "focus": "AI, software engineering and data" }
-```
-
-Response includes `mode`, `region`, `queriesRun`, `total`, `results[]` and a warning. Each result includes title, URL, excerpt, publication date when supplied, source type, India relevance, originating query, discovery timestamp and `evidenceStatus: unverified`.
+## Limitations
+Search results are candidates, not verified company records. Domain ownership, legal entity identity, India operating presence, employee range and current hiring activity require a separate verification step. Decision-maker research remains a separate action against a selected company.
 
 ## Test
-`node --test tests/discovery.test.cjs`
+Run: node --test tests/discovery.test.cjs
