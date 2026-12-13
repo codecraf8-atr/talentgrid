@@ -30,15 +30,8 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!allowedOrigin(req)) return res.status(403).json({ error: 'Origin not allowed' });
 
-  // Disabled until an operator provisions a private invocation secret and explicitly enables discovery.
-  const secret = process.env.DISCOVERY_API_TOKEN;
-  if (process.env.DISCOVERY_ENABLED !== 'true' || !secret) {
-    return res.status(503).json({ error: 'Market discovery is not enabled. Configure DISCOVERY_ENABLED and DISCOVERY_API_TOKEN after server-side access controls are provisioned.' });
-  }
-  const auth = String(req.headers?.authorization || '');
-  if (!auth.startsWith('Bearer ') || !safeEqual(auth.slice(7), secret)) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+  // Credentials stay server-side. The UI never asks users to configure or paste secrets.
+  // Provision TAVILY_API_KEY once in the deployment environment.
   const tavilyKey = process.env.TAVILY_API_KEY;
   if (!tavilyKey || tavilyKey.startsWith('REPLACE_WITH_')) {
     return res.status(503).json({ error: 'TAVILY_API_KEY is not configured.' });
