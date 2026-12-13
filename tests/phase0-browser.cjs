@@ -162,6 +162,51 @@ async function downloadText(page, button) {
     }
     console.log('PASS startup and five-section navigation');
 
+    await page.locator('[data-page="intelligence"]').click();
+    assert.equal(await page.locator('#marketDiscoveryPanel').count(), 1);
+    await page.route('**/api/discovery', async (route) => {
+      const request = route.request();
+      assert.equal(request.method(), 'POST');
+      assert.equal(request.headers()['authorization'], 'Bearer test-discovery-token');
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        total: 1, results: [{
+          title: 'Example AI Systems | Careers',
+          url: 'https://example.ai/careers',
+          excerpt: 'India-based AI company expanding its engineering team.',
+          sourceType: 'careers_or_hiring',
+          evidenceStatus: 'unverified'
+        }]
+      }) });
+    });
+    await page.route('**/api/research', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        company: 'Example AI Systems',
+        score: 72,
+        potentialPeople: [{
+          name: 'Asha Example',
+          designation: 'Head of Talent Acquisition',
+          relevance: 'Publicly listed hiring leader',
+          sourceUrl: 'https://example.ai/about',
+          confidence: 'medium'
+        }]
+      }) });
+    });
+    await page.locator('#discoveryToken').fill('test-discovery-token');
+    await page.locator('#discoverMarketBtn').click();
+    await page.locator('#discoveredCompanyList').getByText('Example AI Systems').waitFor();
+    assert.equal(await page.locator('#discoveredCompanyList .job').count(), 1);
+    await page.locator('#discoveredCompanyList button').filter({ hasText: 'Find decision-makers' }).click();
+    await page.locator('#discoveredCompanyList').getByText('Asha Example').waitFor();
+    const discoveryState = await page.evaluate(() => JSON.parse(localStorage.getItem('talentgrid_v1')));
+    assert.equal(discoveryState.discoveredCompanies.length, 1);
+    assert.equal(discoveryState.discoveredCompanies[0].url, 'https://example.ai/careers');
+    assert.equal(discoveryState.researchByCompany['example ai systems'].potentialPeople[0].name, 'Asha Example');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('[data-page="intelligence"]').click();
+    await page.locator('#discoveredCompanyList').getByText('Asha Example').waitFor();
+    console.log('PASS market discovery, decision-maker research and In Focus persistence');
+    await page.unrouteAll();
+
     const migratedKeys = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('talentgrid_v1')).boards.map((board) => board.key)
     );
