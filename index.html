@@ -28,10 +28,9 @@
 <div class="toolbar" style="align-items:end">
 <div class="field" style="flex:1;min-width:180px;margin:0"><label for="discoveryIndustry">Industry</label><input id="discoveryIndustry" maxlength="60" value="technology" placeholder="e.g. fintech, SaaS"></div>
 <div class="field" style="flex:2;min-width:220px;margin:0"><label for="discoveryFocus">Hiring / growth focus</label><input id="discoveryFocus" maxlength="100" value="software engineering, AI and data" placeholder="e.g. AI hiring, cloud, data"></div>
-<div class="field" style="flex:2;min-width:220px;margin:0"><label for="discoveryToken">Private discovery access token</label><input id="discoveryToken" type="password" autocomplete="off" placeholder="Server-side DISCOVERY_API_TOKEN"><div class="hint">Used for this browser session only. Never saved in local storage.</div></div>
 <button class="btn primary" id="discoverMarketBtn" onclick="discoverMarket()">⌕ Discover companies</button>
 </div>
-<div id="discoveryStatus" class="notice" role="status">Enter the server-configured discovery token to run a search. Discovery remains disabled unless the server is configured.</div>
+<div id="discoveryStatus" class="notice" role="status">Enter an industry and hiring focus, then discover companies and relevant public decision-makers.</div>
 <div id="discoveredCompanyList"></div>
 </div>
 <div class="panel"><div class="feedhead"><div><div class="feedtitle">Excluded companies</div><div class="count" id="excludedCount">0 companies</div></div></div><div id="excludedList"><div class="empty"><p>No companies excluded. Excluding a company hides its jobs and signals from the active feed.</p></div></div></div><div class="notice">Scores are heuristic indicators, not predictions or proof of staffing demand. Volume, recency, role mix and location spread contribute to the score.</div></section><section class="section" id="page-boards"><div class="pagehead"><div><div class="eyebrow">Employer directory</div><h1 class="h1">Company boards</h1><div class="sub">Manage the career pages and ATS identifiers you want to monitor.</div></div><div class="actions"><button class="btn primary" onclick="openBoardModal()">＋ Add company</button></div></div><div class="panel"><div class="feedhead"><div class="feedtitle">Tracked employers</div><div class="count" id="boardCount">0 boards</div></div><div id="boardList" class="boardgrid"><div class="empty" style="grid-column:1/-1"><div class="emptyicon">▤</div><h3>No company boards added</h3><p>Add a company and its ATS board identifier to begin monitoring direct vacancies.</p><button class="btn primary" onclick="openBoardModal()">Add first company</button></div></div></div></section>
@@ -122,11 +121,12 @@ function saveDiscoveryResults(results,industry){
  state.discoveredCompanies=state.discoveredCompanies.slice(0,100);persist();renderDiscoveredCompanies();
 }
 async function discoverMarket(){
- const btn=document.getElementById('discoverMarketBtn'),status=document.getElementById('discoveryStatus'),token=document.getElementById('discoveryToken').value.trim();
- if(!token){status.textContent='Enter the private discovery token configured on the server.';return}
+ const btn=document.getElementById('discoverMarketBtn'),status=document.getElementById('discoveryStatus');
+ const industry=document.getElementById('discoveryIndustry').value.trim(),focus=document.getElementById('discoveryFocus').value.trim();
+ if(!industry){status.textContent='Enter an industry to search.';return}
  btn.disabled=true;btn.textContent='Searching…';status.textContent='Searching public company, ATS, careers and growth sources…';
  try{
-  const response=await fetch('/api/discovery',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({industry:document.getElementById('discoveryIndustry').value,focus:document.getElementById('discoveryFocus').value})});
+  const response=await fetch('/api/discovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({industry,focus})});
   const data=await response.json().catch(()=>({error:'Discovery service returned invalid JSON'}));
   if(!response.ok)throw new Error(data.error||'Discovery failed (HTTP '+response.status+')');
   saveDiscoveryResults(data.results||[],document.getElementById('discoveryIndustry').value);
